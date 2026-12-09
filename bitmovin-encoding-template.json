@@ -3153,6 +3153,14 @@
                           "type" : "boolean",
                           "description" : "Will use low-pass subband dct approximation instead of the standard dct for 16x16 and 32x32 blocks. Default false."
                         },
+                        "accessUnitDelimiter" : {
+                          "type" : "boolean",
+                          "description" : "Insert an Access Unit Delimiter NAL unit at the start of every access unit. Default false."
+                        },
+                        "bPyramid" : {
+                          "type" : "boolean",
+                          "description" : "Allow B-frames to be used as references. If false, no B-frame is used as a reference. Default true."
+                        },
                         "cea608708SubtitleConfig" : {
                           "type" : "object",
                           "description" : "Defines whether CEA 608/708 subtitles are extracted from the input video stream",
@@ -6897,7 +6905,7 @@
                 },
                 "liveOptionsType" : {
                   "description" : "The chosen live option type of the live encoding",
-                  "enum" : [ "HD" ],
+                  "enum" : [ "HD", "CHANNEL" ],
                   "type" : "string"
                 },
                 "rtVmaf" : {
@@ -9870,6 +9878,520 @@
                         }
                       },
                       "required" : [ "properties" ]
+                    }
+                  }
+                },
+                "channel" : {
+                  "type" : "object",
+                  "properties" : {
+                    "start" : {
+                      "type" : "object",
+                      "patternProperties" : {
+                        "^[A-Za-z0-9_-]+$" : {
+                          "type" : "object",
+                          "properties" : {
+                            "properties" : {
+                              "type" : "object",
+                              "title" : "StartLiveChannelRequest",
+                              "properties" : {
+                                "streamKey" : {
+                                  "description" : "Key for the stream. (a-zA-Z, 3-20 characters)",
+                                  "type" : "string"
+                                },
+                                "hlsManifests" : {
+                                  "description" : "HLS manifests to be generated during the encoding. See [documentation](https://developer.bitmovin.com/encoding/docs/how-to-create-manifests-for-your-encodings#just-in-time-jit)",
+                                  "items" : {
+                                    "type" : "object",
+                                    "title" : "LiveHlsManifest",
+                                    "properties" : {
+                                      "manifestId" : {
+                                        "description" : "HLS manifest id",
+                                        "type" : "string"
+                                      },
+                                      "timeshift" : {
+                                        "description" : "Timeshift in seconds. We recommend to use a timeshift value not greater than 3 hours (10800.0 seconds). Longer values could negatively impact the manifest update frequency.\n",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "liveEdgeOffset" : {
+                                        "description" : "Live edge offset in seconds. New segments are held back for this duration (rounded up to whole segments) before they are added to the HLS playlist, and are always added in order. This adds the same amount of latency, but a segment that arrives late by up to this duration does not interrupt the playlist. A segment that arrives later than that stops the playlist from updating until it arrives. If it does not arrive at all, a placeholder segment is added in its place once a few newer segments are available. If set to 0, segments are added as soon as they are available. A late segment is then skipped and inserted into the playlist later, which can make players skip or repeat content. We recommend a value of at least 2 segment durations.\n",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "insertProgramDateTime" : {
+                                        "type" : "boolean",
+                                        "description" : "Specifies if the EXT-X-PROGRAM-DATETIME tag will be included"
+                                      },
+                                      "programDateTimeSettings" : {
+                                        "type" : "object",
+                                        "description" : "Configuration for the EXT-X-PROGRAM-DATETIME tag",
+                                        "properties" : {
+                                          "programDateTimeSource" : {
+                                            "title" : "ProgramDateTimeSource",
+                                            "description" : "Source for the EXT-X-PROGRAM-DATETIME tag",
+                                            "enum" : [ "SYSTEM_CLOCK", "EMBEDDED" ],
+                                            "type" : "string"
+                                          },
+                                          "programDateTimePlacement" : {
+                                            "type" : "object",
+                                            "title" : "ProgramDateTimePlacement",
+                                            "properties" : {
+                                              "programDateTimePlacementMode" : {
+                                                "title" : "ProgramDateTimePlacementMode",
+                                                "description" : "Placement mode of the ProgramDateTime tag.",
+                                                "enum" : [ "ONCE_PER_PLAYLIST", "SEGMENTS_INTERVAL", "SECONDS_INTERVAL" ],
+                                                "type" : "string"
+                                              },
+                                              "interval" : {
+                                                "description" : "Interval for placing ProgramDateTime. Only required for SEGMENTS_INTERVAL or SECONDS_INTERVAL.",
+                                                "type" : "integer"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "adMarkerSettings" : {
+                                        "type" : "object",
+                                        "description" : "Configuration for tags related to ad markers (e.g. Scte35)",
+                                        "properties" : {
+                                          "enabledMarkerTypes" : {
+                                            "description" : "Ad marker types that will be inserted. More than one type is possible.\n\n- EXT_X_CUE_OUT_IN: Ad markers will be inserted using `#EXT-X-CUE-OUT` and `#EXT-X-CUE-IN` tags\n- EXT_OATCLS_SCTE35: Ad markers will be inserted using `#EXT-OATCLS-SCTE35` tags. They contain the base64 encoded raw bytes of the original SCTE-35 trigger.\n- EXT_X_SPLICEPOINT_SCTE35: Ad markers will be inserted using `#EXT-X-SPLICEPOINT-SCTE35` tags. They contain the base64 encoded raw bytes of the original SCTE-35 trigger.\n- EXT_X_DATERANGE: Ad markers will be inserted using `#EXT-X-DATERANGE` tags. They contain the ID, start timestamp and hex encoded raw bytes of the original SCTE-35 trigger.\n- EXT_X_SCTE35: Ad markers will be inserted using `#EXT-X-SCTE35` tags. They contain the base64 encoded raw bytes of the original SCTE-35 trigger.\n",
+                                            "items" : {
+                                              "type" : "string",
+                                              "title" : "HlsManifestAdMarkerType"
+                                            },
+                                            "type" : "array"
+                                          },
+                                          "disablePreannouncing" : {
+                                            "type" : "boolean",
+                                            "description" : "Certain tags, such as EXT_X_DATERANGE, may be preannounced in the HLS manifest. This means they are inserted as early as possible, before the actual ad break begins or ends.\nPreannouncing helps clients anticipate upcoming splice points, but may cause compatibility issues with some downstream consumers (e.g., AWS MediaTailor SSAI).\nWhen this setting is enabled, preannouncing of tags is disabled, and tags are inserted at the segment corresponding to the event's splice time.\n"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "required" : [ "manifestId" ]
+                                  },
+                                  "type" : "array"
+                                },
+                                "dashManifests" : {
+                                  "description" : "DASH manifests to be generated during the encoding. See [documentation](https://developer.bitmovin.com/encoding/docs/how-to-create-manifests-for-your-encodings#just-in-time-jit)",
+                                  "items" : {
+                                    "type" : "object",
+                                    "title" : "LiveDashManifest",
+                                    "properties" : {
+                                      "manifestId" : {
+                                        "description" : "Dash manifest id",
+                                        "type" : "string"
+                                      },
+                                      "timeshift" : {
+                                        "description" : "Timeshift in seconds",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "liveEdgeOffset" : {
+                                        "description" : "Live edge offset in seconds. How it is applied depends on the type of the segmented representations in the manifest. For `TIMELINE` representations, new segments are held back for this duration (rounded up to whole segments) before they are added to the SegmentTimeline, and are always added in order. This adds the same amount of latency, but a segment that arrives late by up to this duration does not interrupt the manifest. A segment that arrives later than that stops the SegmentTimeline from updating until it arrives. If it does not arrive at all, a placeholder segment is added in its place once a few newer segments are available. If set to 0, segments are added as soon as they are available, still in order. For `TEMPLATE` representations, the `availabilityStartTime` is set this many seconds later, so players request each segment this much later. Late segments do not change the manifest; a player that requests a segment before it is uploaded gets an error. Segments are also kept in the manifest for this duration on top of the timeshift. We recommend a value of at least 2 segment durations.\n",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "suggestedPresentationDelay" : {
+                                        "description" : "The suggestedPresentationDelay to be set in the DASH manifest. If nothing is set, no value will be set.",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "minimumUpdatePeriod" : {
+                                        "description" : "The minimumUpdatePeriod to be set in the DASH manifest. If nothing is set, the segment duration will be set.",
+                                        "format" : "double",
+                                        "type" : "number"
+                                      },
+                                      "availabilityStartTimeMode" : {
+                                        "description" : "The mode to trigger the availabilityStartTime initialization.",
+                                        "enum" : [ "ON_FIRST_SEGMENT", "ON_STREAM_INGEST" ],
+                                        "type" : "string"
+                                      },
+                                      "adMarkerSettings" : {
+                                        "type" : "object",
+                                        "properties" : {
+                                          "periodOption" : {
+                                            "enum" : [ "SINGLE_PERIOD", "MULTI_PERIOD" ],
+                                            "type" : "string"
+                                          },
+                                          "eventStreamSignalling" : {
+                                            "enum" : [ "XML", "XML_BIN" ],
+                                            "type" : "string"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "required" : [ "manifestId" ]
+                                  },
+                                  "type" : "array"
+                                },
+                                "liveEncodingMode" : {
+                                  "description" : "The pass mode of the encoding. Must only be set when `encodingMode` is not set on any codec configuration used by this encoding.",
+                                  "enum" : [ "STANDARD", "SINGLE_PASS", "TWO_PASS", "THREE_PASS", "SMART_PASS" ],
+                                  "type" : "string"
+                                },
+                                "reuploadSettings" : {
+                                  "type" : "object",
+                                  "description" : "Reupload specific files during a live encoding. This can be helpful if an automatic life cycle policy is enabled on the output storage",
+                                  "properties" : {
+                                    "dashManifestInterval" : {
+                                      "description" : "Interval in seconds to reupload the DASH manifest. Valid values are either `null` to never reupload the dash manifest or at least `30`.",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "hlsManifestInterval" : {
+                                      "description" : "Interval in seconds to reupload the HLS master file. Valid values are either `0` to never reupload the hls manifest or at least `30`. This is currently not used, as the master file will always be uploaded when one of the playlist files has changed.",
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "muxingInitFileInterval" : {
+                                      "description" : "The interval in seconds to reupload the init file for segmented muxings, e.g. fMP4, WebM. Valid values are either `null` to never reupload the init file for segmented muxings or at least `30`.",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    }
+                                  }
+                                },
+                                "manifestGenerator" : {
+                                  "description" : "Major version of the manifest generator to be used for manifests referenced in this request (by properties dashManifests, dashManifests). `V2` is available for encoder versions 2.70.0 and above and is the recommended option. The default value depends on the sign-up date of your organization. See [documentation](https://developer.bitmovin.com/encoding/docs/manifest-generator-v2) page for a detailed explanation.\n",
+                                  "enum" : [ "LEGACY", "V2" ],
+                                  "type" : "string"
+                                },
+                                "autoRestartConfiguration" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for auto restarting the live encoding",
+                                  "properties" : {
+                                    "segmentsWrittenTimeout" : {
+                                      "description" : "If no segments were generated for the given number of seconds, a restart is triggered. Minimum: 30.0",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "bytesWrittenTimeout" : {
+                                      "description" : "If no data was written for the given number of seconds, a restart is triggered. Minimum: 30.0",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "framesWrittenTimeout" : {
+                                      "description" : "If no frames were generated for the given number of seconds, a restart is triggered. Minimum: 30.0",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "hlsManifestsUpdateTimeout" : {
+                                      "description" : "If HLS manifests were not updated for the given number of seconds, a restart is triggered. Minimum: 30.0",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "dashManifestsUpdateTimeout" : {
+                                      "description" : "If DASH manifests were not updated for the given number of seconds, a restart is triggered. Minimum: 30.0",
+                                      "minimum" : 30,
+                                      "format" : "double",
+                                      "type" : "number"
+                                    },
+                                    "scheduleExpression" : {
+                                      "description" : "Defines a schedule for restarts using the unix crontab syntax. This example would trigger a restart every monday at 05:30 (AM)",
+                                      "type" : "string"
+                                    },
+                                    "restartOnEncoderError" : {
+                                      "type" : "boolean",
+                                      "description" : "Defines if the encoding should be restarted in case of an error during encoding."
+                                    }
+                                  }
+                                },
+                                "autoShutdownConfiguration" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for auto shutdown of the live encoding",
+                                  "properties" : {
+                                    "bytesReadTimeoutSeconds" : {
+                                      "description" : "Automatically shutdown the live stream if there is no input anymore for a predefined number of seconds.",
+                                      "minimum" : 30,
+                                      "type" : "integer"
+                                    },
+                                    "streamTimeoutMinutes" : {
+                                      "description" : "Automatically shutdown the live stream after a predefined runtime in minutes.",
+                                      "minimum" : 5,
+                                      "type" : "integer"
+                                    },
+                                    "waitingForFirstConnectTimeoutMinutes" : {
+                                      "description" : "Automatically shutdown the live stream if input is never connected for a predefined number of minutes.",
+                                      "minimum" : 5,
+                                      "type" : "integer"
+                                    }
+                                  }
+                                },
+                                "esamSettings" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for Event Signaling and Management (ESAM) system, \nallowing the encoder to communicate with an ESAM server for signal processing and dynamic ad insertion update.'\n",
+                                  "properties" : {
+                                    "poisEndpoint" : {
+                                      "description" : "The URL of the Placement Opportunity Information System (POIS) signal processing endpoint.\nThe encoder transmits SignalProcessingEvents to this endpoint whenever SCTE-35 messages are detected.\n",
+                                      "type" : "string"
+                                    },
+                                    "acquisitionPointIdentity" : {
+                                      "description" : "A unique identifier representing the `Acquisition Point Identity` defined in the ESAM specification.\n",
+                                      "type" : "string"
+                                    },
+                                    "zoneIdentity" : {
+                                      "description" : "Specifies the `Zone Identity` defined in the ESAM specification.\n",
+                                      "type" : "string"
+                                    },
+                                    "adAvailOffset" : {
+                                      "description" : "Defines an offset (in milliseconds) to be applied to the stream event timestamp.\nThis offset adjusts the `StreamTime` values (such as PTS) associated with ad opportunities\nor content insertions. It is used to fine-tune timing for embedded SCTE-104/35 messages\nto ensure precise frame alignment in the transport stream.\n",
+                                      "minimum" : 0,
+                                      "type" : "integer"
+                                    },
+                                    "poisEndpointCredentials" : {
+                                      "type" : "object",
+                                      "description" : "If authentication is required to access the POIS endpoint, credentials must be provided.\n",
+                                      "properties" : {
+                                        "username" : {
+                                          "description" : "The username required to authenticate with the POIS server.\n",
+                                          "type" : "string"
+                                        },
+                                        "password" : {
+                                          "description" : "The password required for authentication with the POIS server.\n",
+                                          "type" : "string"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "cacheControlSettings" : {
+                                  "type" : "object",
+                                  "description" : "Configuration of cache control policies for media segments, HLS, and DASH manifests. \nYou can set caching for the HLS multivariant playlist, HLS media playlist, DASH timeline manifest, \nDASH template manifest, initialization segment, and media segment.\n",
+                                  "properties" : {
+                                    "hls" : {
+                                      "type" : "object",
+                                      "description" : "Cache control settings for HLS manifest.",
+                                      "properties" : {
+                                        "multiVariantPlaylist" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for HLS Multivariant playlist.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        },
+                                        "variantPlaylist" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for HLS Media playlist.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "dash" : {
+                                      "type" : "object",
+                                      "description" : "Cache control settings for DASH manifest.",
+                                      "properties" : {
+                                        "timelineManifest" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for DASH Timeline manifest.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        },
+                                        "templateManifest" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for DASH Template manifest.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "segments" : {
+                                      "type" : "object",
+                                      "description" : "Cache control settings for segments.",
+                                      "properties" : {
+                                        "initSegment" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for init segment.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        },
+                                        "mediaSegment" : {
+                                          "type" : "object",
+                                          "description" : "Cache control settings for media segment.",
+                                          "properties" : {
+                                            "cacheControl" : {
+                                              "description" : "Cache control for storing data on CDN. Example \"public, max-age=0, no-cache\". Cache control is supported on S3, GCS and Azure output storage providers.",
+                                              "type" : "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "adInsertionSettings" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for ad insertion features like ESAM MediaPoint insertion",
+                                  "properties" : {
+                                    "enableEsamMediaPointInsertion" : {
+                                      "type" : "boolean",
+                                      "description" : "Enabling this allows on-demand insertion of ESAM MediaPoints. When enabled, the encoder ensures that at least one SCTE-35 data stream is available."
+                                    },
+                                    "clockSynchronizationMode" : {
+                                      "description" : "Mode of clock synchronization during ad insertion. \nIf an HLS manifest is configured that has a PDT source set, the encoder defaults to the equivalent clockSynchronizationMode. \nIf both, HLS PDT source and clockSynchronizationMode, are set and don't match, the encoding will fail.\n",
+                                      "enum" : [ "SYSTEM_CLOCK", "EMBEDDED" ],
+                                      "type" : "string"
+                                    }
+                                  }
+                                },
+                                "timedMetadataInsertionSettings" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for on-demand insertion of timed metadata events",
+                                  "properties" : {
+                                    "enableTimedMetadataInsertion" : {
+                                      "type" : "boolean",
+                                      "description" : "Allows inserting timed metadata events into the running encoding through the timed metadata insertions endpoint.\nSupported output types: Live Media Ingest (exactly one per encoding, otherwise the start request is rejected).\nEvent times use the encoding's clock.\n"
+                                    }
+                                  }
+                                },
+                                "aiSceneAnalysisLive" : {
+                                  "type" : "object",
+                                  "description" : "Configuration for AI analysis of this live Encoding",
+                                  "properties" : {
+                                    "clockSource" : {
+                                      "description" : "HLS reader clock selection. Omission preserves automatic source program date time selection. EMBEDDED, or any non-null clockSource for an Encoding containing non-HLS inputs, is rejected with HTTP 400 before scheduling.",
+                                      "enum" : [ "SYSTEM_CLOCK", "EMBEDDED", "MANIFEST_WALL_CLOCK" ],
+                                      "type" : "string"
+                                    },
+                                    "features" : {
+                                      "type" : "object",
+                                      "properties" : {
+                                        "skipAdvertisements" : {
+                                          "type" : "boolean",
+                                          "description" : "Skip analysis of identified advertisements."
+                                        },
+                                        "compositions" : {
+                                          "description" : "Prompts for timestamp compositions. Each entry can opt in to rendering clips and to delivering each render to a customer Output.",
+                                          "items" : {
+                                            "type" : "object",
+                                            "title" : "AiSceneAnalysisLiveCompositionDefinition",
+                                            "properties" : {
+                                              "prompt" : {
+                                                "description" : "Instructions for selecting footage for each composition. Must contain at least one non-whitespace character.",
+                                                "type" : "string"
+                                              },
+                                              "filter" : {
+                                                "type" : "object",
+                                                "description" : "Content the definition applies to.",
+                                                "properties" : {
+                                                  "contentTypes" : {
+                                                    "description" : "Content labels the composition's footage must match, using the labels and matching rule of the content-types result. Any label without whitespace is accepted, including parent labels such as `sport`.",
+                                                    "items" : {
+                                                      "type" : "string"
+                                                    },
+                                                    "type" : "array"
+                                                  }
+                                                },
+                                                "required" : [ "contentTypes" ]
+                                              },
+                                              "render" : {
+                                                "type" : "boolean",
+                                                "description" : "Whether to render each closed composition from this definition as a clip. Timestamp compositions are published regardless of this setting."
+                                              },
+                                              "outputs" : {
+                                                "description" : "Destination for every render of the clips created from this definition. Requires `render` to be true; Create Live Analysis rejects it otherwise with HTTP 400. If omitted, clips are available through the clips API only. The destination is frozen with each clip when it is created, including clips of compositions that are later withdrawn. Existing objects at the destination path are never overwritten, and Bitmovin never deletes delivered files. Deleting the Live Analysis stops further delivery attempts; an attempt that is already writing can still complete.",
+                                                "items" : {
+                                                  "type" : "object",
+                                                  "title" : "AiSceneAnalysisLiveClipOutput",
+                                                  "properties" : {
+                                                    "outputId" : {
+                                                      "description" : "ID of an existing Encoding Output owned by the organization. Ownership and type are checked at creation. Ownership and access are checked again before every delivery attempt.",
+                                                      "type" : "string"
+                                                    },
+                                                    "outputPath" : {
+                                                      "description" : "Directory relative to the Output. Leading and trailing slashes are ignored, so `/` places clips at the Output root. Empty, `.` and `..` segments are rejected. Each render is written to `/{outputPath}/{analysisId}/{clipId}/{renderId}/clip.mp4`, and the full object name must not exceed 1024 bytes in UTF-8.",
+                                                      "type" : "string"
+                                                    }
+                                                  },
+                                                  "required" : [ "outputId", "outputPath" ]
+                                                },
+                                                "type" : "array"
+                                              }
+                                            },
+                                            "required" : [ "filter", "prompt" ]
+                                          },
+                                          "type" : "array"
+                                        }
+                                      }
+                                    },
+                                    "analysisId" : {
+                                      "description" : "ID of the Live Analysis resource",
+                                      "type" : "string"
+                                    },
+                                    "outputs" : {
+                                      "description" : "Outputs for cumulative AI analysis results",
+                                      "items" : {
+                                        "type" : "object",
+                                        "title" : "EncodingOutput",
+                                        "properties" : {
+                                          "outputId" : {
+                                            "description" : "Id of the corresponding output",
+                                            "type" : "string"
+                                          },
+                                          "outputPath" : {
+                                            "description" : "Subdirectory where to save the files to",
+                                            "type" : "string"
+                                          },
+                                          "acl" : {
+                                            "description" : "Determines accessibility of files written to this output. Only applies to output types that support ACLs. Defaults to PUBLIC_READ if the list is empty. The destination (e.g. cloud storage bucket) needs to allow the configured ACL",
+                                            "items" : {
+                                              "type" : "object",
+                                              "title" : "AclEntry",
+                                              "properties" : {
+                                                "scope" : {
+                                                  "description" : "Deprecation notice: The value of this property is not being used. It can be chosen arbitrarily or not set at all",
+                                                  "type" : "string"
+                                                },
+                                                "permission" : {
+                                                  "enum" : [ "PUBLIC_READ", "PRIVATE" ],
+                                                  "type" : "string"
+                                                }
+                                              },
+                                              "required" : [ "permission" ]
+                                            },
+                                            "type" : "array"
+                                          }
+                                        },
+                                        "required" : [ "outputId", "outputPath" ]
+                                      },
+                                      "type" : "array"
+                                    }
+                                  },
+                                  "required" : [ "analysisId", "outputs" ]
+                                }
+                              },
+                              "required" : [ "streamKey" ]
+                            }
+                          },
+                          "required" : [ "properties" ]
+                        }
+                      }
                     }
                   }
                 }
